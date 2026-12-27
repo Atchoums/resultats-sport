@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Résultats Sport — Top 14, Ligue 1, Champions League</title>
+<meta name="description" content="Résultats et classements du Top 14, de la Ligue 1 et de la Champions League, scores en direct.">
+<style>
+:root{
+  --bg:#f4f6f4; --surface:#ffffff; --surface-muted:#eef2ee; --text:#14201a;
+  --muted:#5c6b62; --border:#d9e2da; --accent:#f97316;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1512; --surface:#18211c; --surface-muted:#1f2a23; --text:#eef4ef;
+    --muted:#9db3a5; --border:#2b3a30; --accent:#fb923c; }
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text)}
+.wrap{max-width:760px;margin:0 auto;padding:16px 12px 32px}
+.proto{background:var(--bg);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.head{padding:20px 18px 14px;background:linear-gradient(135deg,#0b3d2e,#14532d 55%,#7c2d12);color:#fff}
+.kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:700}
+.title{font-size:28px;font-weight:800;line-height:1.1;margin:4px 0}
+.sub{font-size:14px;opacity:.92}
+.tabs{display:flex;gap:6px;padding:12px 12px 0}
+.tab,.view{flex:1;border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:999px;padding:9px 4px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.views{display:flex;gap:6px;padding:8px 12px 0}
+.view{font-size:13px;padding:7px 4px;color:var(--muted)}
+.view[aria-selected="true"]{background:var(--surface-muted);color:var(--text);border-color:var(--accent)}
+.body{padding:12px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);
+  font-size:12px;margin-bottom:10px}
+.refresh{border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.match{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 8px;
+  border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--surface)}
+.team{display:flex;align-items:center;gap:7px;min-width:0;font-size:14px;font-weight:650}
+.team.away{justify-content:flex-end;text-align:right}
+.team span.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo{position:relative;width:36px;height:36px;flex:0 0 auto}
+.logo img{position:absolute;inset:0;width:36px;height:36px;object-fit:contain}
+.badge{position:absolute;inset:2px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:50%;font-size:9px;font-weight:800;color:#fff;
+  border:2px solid rgba(255,255,255,.65);box-shadow:0 0 0 1px var(--border)}
+.score{text-align:center;min-width:62px}.score b{font-size:18px}
+.when{display:block;color:var(--muted);font-size:11px;margin-top:2px;white-space:nowrap}
+.live{color:#dc2626;font-weight:800}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#dc2626;margin-right:4px;vertical-align:1px}
+.win{color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 5px;border-bottom:1px solid var(--border);text-align:right}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
+.empty,.error{padding:20px 10px;text-align:center;color:var(--muted);font-size:14px}
+.error{color:#dc2626}
+.foot{padding:4px 12px 16px;color:var(--muted);font-size:11px;text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="proto">
+  <div class="head">
+    <div class="kicker">Résultats en direct · v1.0</div>
+    <div class="title">Résultats Sport</div>
+    <div class="sub">Top 14 · Ligue 1 · Champions League — scores en direct, heure française.</div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" data-league="top14">Top 14</button>
+    <button class="tab" data-league="ligue1">Ligue 1</button>
+    <button class="tab" data-league="ucl">Champions League</button>
+  </div>
+  <div class="views">
+    <button class="view" data-view="results">Résultats</button>
+    <button class="view" data-view="upcoming">À venir</button>
+    <button class="view" data-view="standings">Classement</button>
+  </div>
+  <div class="body">
+    <div class="meta"><span id="status">Chargement des scores…</span>
+      <button class="refresh" id="refresh">Actualiser</button></div>
+    <div id="content"><div class="empty">Chargement…</div></div>
+  </div>
+  <div class="foot">Scores : ESPN (source publique non officielle), affichés en priorité et rafraîchis
+    automatiquement chaque minute.<br>
+    Logos Top 14 et Ligue 1 : liste vérifiée club par club (Wikimedia) ·
+    Champions League : TheSportsDB · Pastille en secours si un logo manque.</div>
+</div>
+</div>
+<script>
+(function(){
+  var LEAGUES={
+    top14:{label:'Top 14',path:'rugby/270559',tsdbLeague:'French Top 14',tsdbId:'4430'},
+    ligue1:{label:'Ligue 1',path:'soccer/fra.1',tsdbLeague:'French Ligue 1',tsdbId:'4334'},
+    ucl:{label:'Champions League',path:'soccer/uefa.champions',tsdbLeague:'UEFA Champions League',tsdbId:'4480'}
+  };
+  var WIKI={
+    top14:[
+      [['stade toulousain','toulouse'],'Stade Toulousain'],[['section paloise','pau'],'Section Paloise'],
+      [['montpellier herault rugby','montpellier'],'Montpellier Hérault Rugby'],
+      [['union bordeaux begles','bordeaux begles'],'Union Bordeaux Bègles'],
+      [['lyon ou','lyon'],'Lyon OU'],[['rc toulonnais','toulon'],'RC Toulonnais'],
+      [['stade francais','stade francais paris'],'Stade Français'],
+      [['aviron bayonnais','bayonne'],'Aviron Bayonnais'],
+      [['asm clermont auvergne','clermont'],'ASM Clermont Auvergne'],
+      [['stade rochelais','la rochelle'],'Stade Rochelais'],
+      [['racing 92','racing metro 92'],'Racing 92'],
+      [['castres olympique','castres'],'Castres Olympique'],
+      [['usa perpignan','perpignan'],'USA Perpignan'],
+      [['vannes','rc vannes','rugby club vannes'],'RC Vannes'],
+      [['us montauban','montauban'],'US Montauban']
+    ],
+    ligue1:[
+      [['paris saint germain','paris sg','psg'],'Paris Saint-Germain FC'],
+      [['olympique marseille','marseille'],'Olympique de Marseille'],
+      [['paris fc'],'Paris FC'],[['olympique lyon','lyon'],'Olympique Lyonnais'],
+      [['as monaco','monaco'],'AS Monaco FC'],[['lille','losc lille'],'Lille OSC'],
+      [['lens','rc lens'],'RC Lens'],[['rennes','stade rennais'],'Stade Rennais FC'],
+      [['strasbourg','rc strasbourg'],'RC Strasbourg Alsace'],[['nice','ogc nice'],'OGC Nice'],
+      [['toulouse','toulouse fc'],'Toulouse FC'],[['nantes','fc nantes'],'FC Nantes'],
+      [['auxerre','aj auxerre'],'AJ Auxerre'],[['brest','stade brestois'],'Stade Brestois 29'],
+      [['angers','angers sco'],'Angers SCO'],[['lorient','fc lorient'],'FC Lorient'],
+      [['le havre','le havre ac'],'Le Havre AC'],[['le mans','le mans fc'],'Le Mans FC'],
+      [['troyes','estac troyes'],'ESTAC Troyes'],[['metz','fc metz'],'FC Metz'],
+      [['saint etienne','as saint etienne'],'AS Saint-Étienne'],
+      [['montpellier','montpellier hsc'],'Montpellier HSC'],
+      [['reims','stade de reims'],'Stade de Reims']
+    ],
+    ucl:[]
+  };
+  var ALIASES={'perpignan':['usa perpignan'],'racing 92':['racing metro 92'],
+    'paris saint germain':['paris sg'],'inter milan':['inter'],
+    'ac milan':['ac milan','milan'],'sporting cp':['sporting cp','sporting lisbon'],
+    'psv eindhoven':['psv eindhoven','psv'],'ajax amsterdam':['ajax']};
+  var state={league:'top14',view:'results'};
+  try{
+    var saved=JSON.parse(localStorage.getItem('resultats-sport')||'null');
+    if(saved&&LEAGUES[saved.league])state={league:saved.league,view:saved.view||'results'};
+  }catch(e){}
+  var cache={},logoCache={},
+      content=document.getElementById('content'),
+      statusEl=document.getElementById('status');
+  function persist(){try{localStorage.setItem('resultats-sport',JSON.stringify(state));}catch(e){}}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function norm(s){return String(s||'').toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
+  function ym(d){return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0');}
+  function months(){var out=[],now=new Date();
+    for(var i=-1;i<=1;i++)out.push(ym(new Date(now.getFullYear(),now.getMonth()+i,1)));
+    return out;}
+  async function fetchJson(urls){
+    var last;
+    for(var i=0;i<urls.length;i++){
+      try{
+        var ctrl=('AbortController' in window)?new AbortController():null;
+        var timer=ctrl?setTimeout(function(){ctrl.abort();},9000):null;
+        var r=await fetch(urls[i],ctrl?{signal:ctrl.signal}:{});
+        if(timer)clearTimeout(timer);
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        return await r.json();
+      }catch(e){last=e;}
+    }
+    throw last||new Error('Chargement impossible');
+  }
+  function scoreboardUrls(p,m){return[
+    'https://site.api.espn.com/apis/site/v2/sports/'+p+'/scoreboard?dates='+m+'&limit=200',
+    'https://site.web.api.espn.com/apis/site/v2/sports/'+p+'/scoreboard?dates='+m+'&limit=200'];}
+  function standingsUrls(p){return[
+    'https://site.api.espn.com/apis/v2/sports/'+p+'/standings',
+    'https://site.api.espn.com/apis/site/v2/sports/'+p+'/standings',
+    'https://site.web.api.espn.com/apis/v2/sports/'+p+'/standings'];}
+  async function loadScores(key){
+    if(cache[key])return cache[key];
+    var path=LEAGUES[key].path;
+    var boards=await Promise.all(months().map(function(m){
+      return fetchJson(scoreboardUrls(path,m)).catch(function(){return{events:[]};});}));
+    var byId={};
+    boards.forEach(function(b){(b.events||[]).forEach(function(ev){
+      byId[ev.id||ev.date+ev.name]=ev;});});
+    if(!Object.keys(byId).length){
+      try{
+        var d=await fetchJson([
+          'https://site.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?limit=100',
+          'https://site.web.api.espn.com/apis/site/v2/sports/'+path+'/scoreboard?limit=100']);
+        (d.events||[]).forEach(function(ev){byId[ev.id||ev.date+ev.name]=ev;});
+      }catch(e){}
+    }
+    var standings=await fetchJson(standingsUrls(path)).catch(function(){return null;});
+    cache[key]={events:Object.values(byId).sort(function(a,b){
+      return new Date(a.date)-new Date(b.date);}),standings:standings};
+    return cache[key];
+  }
+  async function loadLogos(key){
+    if(logoCache[key])return logoCache[key];
+    var map={},L=LEAGUES[key],base='https://www.thesportsdb.com/api/v1/json/123/';
+    await Promise.all((WIKI[key]||[]).map(async function(entry){
+      var title=entry[1].replace(/ /g,'_');
+      try{
+        var d=await fetchJson([
+          'https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title),
+          'https://fr.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title)]);
+        var img=(d.thumbnail&&d.thumbnail.source)||(d.originalimage&&d.originalimage.source);
+        if(img)entry[0].forEach(function(n){map[n]=img;});
+      }catch(e){}
+    }));
+    function add(name,badge){
+      if(name&&badge&&/^https:\/\//.test(badge)&&!map[norm(name)])map[norm(name)]=badge;}
+    await Promise.all([
+      fetchJson([base+'search_all_teams.php?l='+encodeURIComponent(L.tsdbLeague)])
+        .then(function(d){(d.teams||[]).forEach(function(t){
+          add(t.strTeam,t.strBadge);
+          (t.strTeamAlternate||'').split(',').forEach(function(a){add(a,t.strBadge);});});})
+        .catch(function(){}),
+      fetchJson([base+'eventspastleague.php?id='+L.tsdbId])
+        .then(function(d){(d.events||[]).forEach(function(e){
+          add(e.strHomeTeam,e.strHomeTeamBadge);add(e.strAwayTeam,e.strAwayTeamBadge);});})
+        .catch(function(){}),
+      fetchJson([base+'eventsnextleague.php?id='+L.tsdbId])
+        .then(function(d){(d.events||[]).forEach(function(e){
+          add(e.strHomeTeam,e.strHomeTeamBadge);add(e.strAwayTeam,e.strAwayTeamBadge);});})
+        .catch(function(){})
+    ]);
+    logoCache[key]=map;
+    return map;
+  }
+  function findLogo(map,name){
+    var n=norm(name);
+    if(map[n])return map[n];
+    var al=ALIASES[n]||[];
+    for(var i=0;i<al.length;i++)if(map[al[i]])return map[al[i]];
+    var generic={stade:1,olympique:1,union:1,racing:1,club:1,fc:1,rc:1,as:1,us:1,paris:1};
+    var tokens=n.split(' ').filter(function(t){return t.length>3&&!generic[t];});
+    var best=null,bestScore=0;
+    Object.keys(map).forEach(function(k){
+      var score=0;
+      if(k.indexOf(n)>-1||n.indexOf(k)>-1)score+=5;
+      tokens.forEach(function(t){if(k.split(' ').indexOf(t)>-1)score+=2;});
+      if(score>bestScore){bestScore=score;best=k;}
+    });
+    return bestScore>=2?map[best]:null;
+  }
+  function side(ev,w){
+    var comp=(ev.competitions&&ev.competitions[0])||{},list=comp.competitors||[];
+    return list.find(function(c){return c.homeAway===w;})||list[w==='home'?0:1]||{};}
+  function teamObj(c){return c.team||c||{};}
+  function teamName(c){var t=teamObj(c);return t.displayName||t.shortDisplayName||t.name||'—';}
+  function shortName(c){var t=teamObj(c);return t.shortDisplayName||t.displayName||t.name||'—';}
+  function badgeLabel(c){
+    var t=teamObj(c);
+    if((t.displayName||'').toLowerCase().indexOf('perpignan')>-1)return 'USAP';
+    var ab=(t.abbreviation||'').replace(/[^A-Za-zÀ-ÿ0-9]/g,'');
+    if(ab&&ab.length<=4&&ab.toUpperCase()!=='USA')return ab.toUpperCase();
+    return shortName(c).replace(/[^A-Za-zÀ-ÿ0-9 ]/g,' ').split(/\s+/).filter(Boolean)
+      .slice(0,3).map(function(w){return w[0];}).join('').toUpperCase()||'?';
+  }
+  function badgeColor(c){
+    var t=teamObj(c),col=(t.color||'').replace('#','');
+    if(/^[0-9a-fA-F]{6}$/.test(col)&&col.toLowerCase()!=='ffffff')return '#'+col;
+    var palette=['#14532d','#7c2d12','#1e3a8a','#7f1d1d','#581c87',
+                 '#0f766e','#9a3412','#334155','#831843','#365314'];
+    var s=teamName(c),h=0;
+    for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
+    return palette[h%palette.length];
+  }
+  function logoHtml(c,logos){
+    var url=findLogo(logos,teamName(c))||findLogo(logos,shortName(c));
+    return '<span class="logo"><span class="badge" style="background:'+badgeColor(c)+'">'
+      +esc(badgeLabel(c))+'</span>'
+      +(url?'<img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.remove()">':'')
+      +'</span>';
+  }
+  function fmtDate(iso){
+    return new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',weekday:'short',
+      day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+      .format(new Date(iso)).replace(':','h');}
+  function matchHtml(ev,logos){
+    var h=side(ev,'home'),a=side(ev,'away'),
+        st=(ev.status&&ev.status.type)||{},sn=st.state||'pre';
+    var hs=h.score==null?'':h.score,as=a.score==null?'':a.score,center,when;
+    if(sn==='pre'){center='<b>vs</b>';when=fmtDate(ev.date);}
+    else{
+      var hw=Number(hs)>Number(as),aw=Number(as)>Number(hs);
+      center='<b><span class="'+(hw?'win':'')+'">'+esc(hs)+'</span> – '
+        +'<span class="'+(aw?'win':'')+'">'+esc(as)+'</span></b>';
+      when=sn==='in'
+        ?'<span class="live"><span class="dot"></span>'
+          +esc(st.shortDetail||st.detail||'En direct')+'</span>'
+        :esc(fmtDate(ev.date))+' · Terminé';
+    }
+    function team(c,cls){
+      return '<div class="team '+cls+'">'
+        +(cls==='away'
+          ?'<span class="name">'+esc(shortName(c))+'</span>'+logoHtml(c,logos)
+          :logoHtml(c,logos)+'<span class="name">'+esc(shortName(c))+'</span>')
+        +'</div>';}
+    return '<div class="match">'+team(h,'home')
+      +'<div class="score">'+center+'<span class="when">'+when+'</span></div>'
+      +team(a,'away')+'</div>';
+  }
+  function findEntries(obj,d){
+    if(!obj||d>7)return null;
+    if(Array.isArray(obj)){
+      if(obj.length&&obj[0]&&obj[0].team&&obj[0].stats)return obj;
+      var best=null;
+      obj.forEach(function(x){var r=findEntries(x,d+1);
+        if(r&&(!best||r.length>best.length))best=r;});
+      return best;
+    }
+    if(typeof obj==='object'){
+      var b=null;
+      Object.keys(obj).forEach(function(k){var r=findEntries(obj[k],d+1);
+        if(r&&(!b||r.length>b.length))b=r;});
+      return b;
+    }
+    return null;
+  }
+  function stat(e,names){
+    var stats=e.stats||[];
+    for(var i=0;i<names.length;i++){
+      var s=stats.find(function(x){return x.name===names[i]||x.type===names[i];});
+      if(s)return s.displayValue!=null?s.displayValue:s.value;
+    }
+    return '—';
+  }
+  function standingsHtml(data,logos){
+    var entries=findEntries(data,0);
+    if(!entries||!entries.length)
+      return '<div class="empty">Classement indisponible pour le moment.</div>';
+    var rows=entries.map(function(e,i){
+      var rank=stat(e,['rank','playoffSeed']);if(rank==='—')rank=i+1;
+      return '<tr><td>'+esc(rank)+'</td><td class="teamcell"><div class="team">'
+        +logoHtml(e,logos)+'<span class="name">'+esc(shortName(e))+'</span></div></td>'
+        +'<td>'+esc(stat(e,['gamesPlayed','matchesPlayed']))+'</td>'
+        +'<td>'+esc(stat(e,['pointDifferential','pointsDifference','goalDifference']))+'</td>'
+        +'<td class="pts">'+esc(stat(e,['points','totalPoints','leaguePoints']))+'</td></tr>';
+    }).join('');
+    return '<table><thead><tr><th>#</th><th class="teamcell">Équipe</th>'
+      +'<th>J</th><th>Diff</th><th>Pts</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }
+  function paint(data,logos){
+    if(state.view==='standings'){
+      content.innerHTML=standingsHtml(data.standings,logos);return;}
+    var list;
+    if(state.view==='results'){
+      list=data.events.filter(function(ev){
+        var s=ev.status&&ev.status.type&&ev.status.type.state;
+        return s==='post'||s==='in';}).slice(-12).reverse();
+      if(!list.length){
+        content.innerHTML='<div class="empty">Aucun résultat récent trouvé ('
+          +data.events.length+' matchs chargés). Touche « Actualiser ».</div>';return;}
+    }else{
+      list=data.events.filter(function(ev){
+        var s=ev.status&&ev.status.type&&ev.status.type.state;
+        return s==='pre'||s==='in';}).slice(0,12);
+      if(!list.length){
+        content.innerHTML='<div class="empty">Aucun match à venir trouvé ('
+          +data.events.length+' matchs chargés). Touche « Actualiser ».</div>';return;}
+    }
+    content.innerHTML=list.map(function(ev){return matchHtml(ev,logos);}).join('');
+  }
+  async function render(force){
+    document.querySelectorAll('.tab').forEach(function(b){
+      b.setAttribute('aria-selected',b.dataset.league===state.league?'true':'false');});
+    document.querySelectorAll('.view').forEach(function(b){
+      b.setAttribute('aria-selected',b.dataset.view===state.view?'true':'false');});
+    if(force)delete cache[state.league];
+    var leagueAtStart=state.league,viewAtStart=state.view;
+    statusEl.textContent='Chargement des scores…';
+    if(!cache[state.league])content.innerHTML='<div class="empty">Chargement des scores…</div>';
+    try{
+      var data=await loadScores(state.league);
+      if(state.league!==leagueAtStart)return;
+      var time=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',
+        hour:'2-digit',minute:'2-digit'}).format(new Date());
+      statusEl.textContent=LEAGUES[state.league].label+' · '+data.events.length
+        +' matchs · '+time+(logoCache[state.league]?'':' · logos en cours…');
+      paint(data,logoCache[state.league]||{});
+      var logos=await loadLogos(state.league).catch(function(){return{};});
+      if(state.league!==leagueAtStart||state.view!==viewAtStart)return;
+      var urls={};Object.keys(logos).forEach(function(k){urls[logos[k]]=1;});
+      statusEl.textContent=LEAGUES[state.league].label+' · '+data.events.length
+        +' matchs · '+Object.keys(urls).length+' logos · '+time;
+      paint(data,logos);
+    }catch(e){
+      statusEl.textContent='Source injoignable';
+      content.innerHTML='<div class="error">Impossible de charger les scores. '
+        +'Touche « Actualiser » pour réessayer.</div>';
+    }
+  }
+  document.querySelectorAll('.tab').forEach(function(b){
+    b.addEventListener('click',function(){
+      state.league=b.dataset.league;persist();render(false);});});
+  document.querySelectorAll('.view').forEach(function(b){
+    b.addEventListener('click',function(){
+      state.view=b.dataset.view;persist();render(false);});});
+  document.getElementById('refresh').addEventListener('click',function(){render(true);});
+  render(false);
+  setInterval(function(){render(true);},60000);
+})();
+</script>
+</body>
+</html>
