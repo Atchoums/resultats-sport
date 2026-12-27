@@ -48,7 +48,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
   border-radius:50%;font-size:9px;font-weight:800;color:#fff;
   border:2px solid rgba(255,255,255,.65);box-shadow:0 0 0 1px var(--border)}
 .score{text-align:center;min-width:62px}.score b{font-size:18px}
-.when{display:block;color:var(--muted);font-size:11px;margin-top:2px;white-space:nowrap}
+.when{display:block;color:var(--muted);font-size:11px;margin-top:2px}
 .live{color:#dc2626;font-weight:800}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#dc2626;margin-right:4px;vertical-align:1px}
 .win{color:var(--accent)}
@@ -84,7 +84,7 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
 <div class="wrap">
 <div class="proto">
   <div class="head">
-    <div class="kicker">Résultats en direct · v1.3</div>
+    <div class="kicker">Résultats en direct · v1.4</div>
     <div class="title">Résultats Sport</div>
     <div class="sub">Top 14 · Ligue 1 · Champions League — scores en direct, heure française. Clique un match pour ses marqueurs.</div>
   </div>
@@ -296,7 +296,7 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
   }
   function fmtDate(iso){
     return new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',weekday:'short',
-      day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+      day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})
       .format(new Date(iso)).replace(':','h');}
   function matchHtml(ev,logos){
     var h=side(ev,'home'),a=side(ev,'away'),
@@ -376,9 +376,10 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
         content.innerHTML='<div class="empty">Aucun résultat récent trouvé ('
           +data.events.length+' matchs chargés). Touche « Actualiser ».</div>';return;}
     }else{
+      var cutoff=Date.now()-6*60*60*1000;
       list=data.events.filter(function(ev){
         var s=ev.status&&ev.status.type&&ev.status.type.state;
-        return s==='pre'||s==='in';}).slice(0,12);
+        return s==='in'||(s==='pre'&&new Date(ev.date).getTime()>cutoff);}).slice(0,12);
       if(!list.length){
         content.innerHTML='<div class="empty">Aucun match à venir trouvé ('
           +data.events.length+' matchs chargés). Touche « Actualiser ».</div>';return;}
