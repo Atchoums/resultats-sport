@@ -23,13 +23,17 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 .kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:700}
 .title{font-size:28px;font-weight:800;line-height:1.1;margin:4px 0}
 .sub{font-size:14px;opacity:.92}
-.tabs{display:flex;gap:6px;padding:12px 12px 0}
-.tab,.view{flex:1;border:1px solid var(--border);background:var(--surface);color:var(--text);
-  border-radius:999px;padding:9px 4px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-.views{display:flex;gap:6px;padding:8px 12px 0}
-.view{font-size:13px;padding:7px 4px;color:var(--muted)}
-.view[aria-selected="true"]{background:var(--surface-muted);color:var(--text);border-color:var(--accent)}
+.tabs{display:flex;gap:8px;padding:14px 12px 0}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;
+  border:2px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:16px;padding:12px 4px 10px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.tab img{width:38px;height:38px;object-fit:contain}
+.tab[aria-selected="true"]{border-color:var(--accent);background:var(--surface-muted);
+  box-shadow:0 0 0 2px var(--accent) inset}
+.views{display:flex;gap:6px;padding:10px 12px 0;justify-content:center}
+.view{border:1px solid var(--border);background:transparent;color:var(--muted);
+  border-radius:999px;padding:5px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.view[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .body{padding:12px}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);
   font-size:12px;margin-bottom:10px}
@@ -86,14 +90,14 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
 <div class="wrap">
 <div class="proto">
   <div class="head">
-    <div class="kicker">Résultats en direct · v1.11</div>
+    <div class="kicker">Résultats en direct · v1.12</div>
     <div class="title">Résultats Sport</div>
     <div class="sub">Top 14 · Ligue 1 · Champions League — scores en direct, heure française. Clique un match pour ses marqueurs.</div>
   </div>
   <div class="tabs" role="tablist">
-    <button class="tab" data-league="top14">Top 14</button>
-    <button class="tab" data-league="ligue1">Ligue 1</button>
-    <button class="tab" data-league="ucl">Champions League</button>
+    <button class="tab" data-league="top14"><img alt="" src="https://thumb.wikimedia.org/wikipedia/fr/thumb/3/3a/Top_14.svg/langfr-330px-Top_14.svg.png" onerror="this.remove()"><span>Top 14</span></button>
+    <button class="tab" data-league="ligue1"><img alt="" src="https://thumb.wikimedia.org/wikipedia/fr/thumb/d/d9/Logo_Ligue_1_2024.svg/langfr-330px-Logo_Ligue_1_2024.svg.png" onerror="this.remove()"><span>Ligue 1</span></button>
+    <button class="tab" data-league="ucl"><img alt="" src="https://thumb.wikimedia.org/wikipedia/fr/thumb/2/24/Logo_Champions_League_2021.svg/langfr-330px-Logo_Champions_League_2021.svg.png" onerror="this.remove()"><span>Champions League</span></button>
   </div>
   <div class="views">
     <button class="view" data-view="results">Résultats</button>
