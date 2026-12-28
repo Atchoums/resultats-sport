@@ -285,7 +285,12 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
     var seenPair={},dedup=[];
     evs.forEach(function(ev){
       var comps=(ev.competitions&&ev.competitions[0]&&ev.competitions[0].competitors)||[];
-      var ids=comps.map(function(c){return c.team&&c.team.id;}).filter(Boolean).sort();
+      var ids=comps.map(function(c){
+        var n=norm(c.team&&(c.team.displayName||c.team.shortDisplayName||c.team.name));
+        n=n.replace('bordeaux begles','bordeaux').replace('montpellier herault','montpellier')
+           .replace('clermont auvergne','clermont').replace('stade francais paris','stade francais')
+           .replace('usa perpignan','perpignan');
+        return n;}).filter(Boolean).sort();
       var k=ids.length===2?ids.join('-')+'|'+String(ev.date).slice(0,10):null;
       if(k&&seenPair[k]){
         var prev=seenPair[k];
