@@ -84,7 +84,7 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
 <div class="wrap">
 <div class="proto">
   <div class="head">
-    <div class="kicker">Résultats en direct · v1.4</div>
+    <div class="kicker">Résultats en direct · v1.8</div>
     <div class="title">Résultats Sport</div>
     <div class="sub">Top 14 · Ligue 1 · Champions League — scores en direct, heure française. Clique un match pour ses marqueurs.</div>
   </div>
@@ -190,10 +190,14 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
   function scoreboardUrls(p,m){return[
     'https://site.api.espn.com/apis/site/v2/sports/'+p+'/scoreboard?dates='+m+'&limit=200',
     'https://site.web.api.espn.com/apis/site/v2/sports/'+p+'/scoreboard?dates='+m+'&limit=200'];}
-  function standingsUrls(p){return[
-    'https://site.api.espn.com/apis/v2/sports/'+p+'/standings',
-    'https://site.api.espn.com/apis/site/v2/sports/'+p+'/standings',
-    'https://site.web.api.espn.com/apis/v2/sports/'+p+'/standings'];}
+  function standingsUrls(p){
+    var now=new Date(),season=now.getMonth()>=6?now.getFullYear()+1:now.getFullYear();
+    var q='?season='+season;
+    return[
+    'https://site.api.espn.com/apis/v2/sports/'+p+'/standings'+q,
+    'https://site.api.espn.com/apis/site/v2/sports/'+p+'/standings'+q,
+    'https://site.web.api.espn.com/apis/v2/sports/'+p+'/standings'+q,
+    'https://site.api.espn.com/apis/v2/sports/'+p+'/standings'];}
   async function loadScores(key){
     if(cache[key])return cache[key];
     var path=LEAGUES[key].path;
@@ -210,7 +214,17 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
         (d.events||[]).forEach(function(ev){byId[ev.id||ev.date+ev.name]=ev;});
       }catch(e){}
     }
-    var standings=await fetchJson(standingsUrls(path)).catch(function(){return null;});
+    var standings=null;
+    if(key!=='top14'){
+      var urls=standingsUrls(path);
+      for(var ui=0;ui<urls.length&&!standings;ui++){
+        try{
+          var sd=await fetchJson([urls[ui]]);
+          var ent=findEntries(sd,0);
+          if(ent&&ent.length>=10)standings=sd;
+        }catch(e){}
+      }
+    }
     cache[key]={events:Object.values(byId).sort(function(a,b){
       return new Date(a.date)-new Date(b.date);}),standings:standings};
     return cache[key];
@@ -347,6 +361,120 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
     }
     return '—';
   }
+
+  var computedStandings=null,computingStandings=false;
+  function matchPoints(hs,as,ht,at){
+    var hp=hs>as?4:(hs===as?2:0),ap=as>hs?4:(hs===as?2:0);
+    if(ht-at>=3)hp+=1;
+    if(at-ht>=3)ap+=1;
+    if(hs<as&&as-hs<=5)hp+=1;
+    if(as<hs&&hs-as<=5)ap+=1;
+    return [hp,ap];
+  }
+  async function triesFor(ev){
+    var h=side(ev,'home'),a=side(ev,'away');
+    var hid=String(teamObj(h).id||''),aid=String(teamObj(a).id||'');
+    var cacheT={};
+    try{cacheT=JSON.parse(localStorage.getItem('rs-tries3')||'{}');}catch(e){}
+    if(cacheT[ev.id])return cacheT[ev.id];
+    var path=LEAGUES.top14.path;
+    var d=await fetchJson([
+      'https://site.api.espn.com/apis/site/v2/sports/'+path+'/summary?event='+encodeURIComponent(ev.id),
+      'https://site.web.api.espn.com/apis/site/v2/sports/'+path+'/summary?event='+encodeURIComponent(ev.id)]);
+    var timeline=(d&&(d.keyEvents||d.scoringPlays))||[];
+    if(!timeline.length&&d&&Array.isArray(d.plays))
+      timeline=d.plays.filter(function(x){return x.scoringPlay;});
+    if(!timeline.length&&d&&d.header&&d.header.competitions
+       &&d.header.competitions[0]&&Array.isArray(d.header.competitions[0].details))
+      timeline=d.header.competitions[0].details;
+    var ht=0,at=0,hAcc=0,aAcc=0;
+    var ptsKind={'Essai':5,'Transformation':2,'Pénalité':3,'Drop':3};
+    timeline.forEach(function(e){
+      var kind=eventKind(e);
+      if(!kind||!(kind in ptsKind))return;
+      var tid=e.team&&e.team.id?String(e.team.id):'';
+      if(tid&&tid===hid){hAcc+=ptsKind[kind];if(kind==='Essai')ht++;}
+      else if(tid&&tid===aid){aAcc+=ptsKind[kind];if(kind==='Essai')at++;}
+    });
+    // ESPN oublie parfois l'essai de pénalité (7 points) dans le détail :
+    // on le retrouve en comparant les points du détail au score final.
+    var hs=Number(h.score)||0,as=Number(a.score)||0;
+    [[hs-hAcc,'h'],[as-aAcc,'a']].forEach(function(x){
+      var rem=x[0];
+      while(rem>=7){if(x[1]==='h')ht++;else at++;rem-=7;}
+      if(rem===5){if(x[1]==='h')ht++;else at++;}
+    });
+    var out=[ht,at];
+    try{cacheT[ev.id]=out;localStorage.setItem('rs-tries3',JSON.stringify(cacheT));}catch(e){}
+    return out;
+  }
+  async function computeTop14(onProgress){
+    if(computedStandings)return computedStandings;
+    var now=new Date();
+    var startYear=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;
+    var queries=[];
+    for(var i=0;i<10;i++){
+      var d=new Date(startYear,8+i,1);
+      if(d>now)break;
+      queries.push(ym(d));
+      var last=new Date(d.getFullYear(),d.getMonth()+1,0);
+      queries.push(ym(last)+String(last.getDate()).padStart(2,'0'));
+    }
+    var path=LEAGUES.top14.path,byId={};
+    var boards=await Promise.all(queries.map(function(q){
+      return fetchJson(scoreboardUrls(path,q)).catch(function(){return{events:[]};});}));
+    boards.forEach(function(b){(b.events||[]).forEach(function(ev){
+      byId[ev.id||ev.date+ev.name]=ev;});});
+    var seasonStart=new Date(startYear,8,1),seasonEnd=new Date(startYear+1,5,1);
+    var done=Object.values(byId).filter(function(ev){
+      var st=ev.status&&ev.status.type&&ev.status.type.state;
+      var dt=new Date(ev.date);
+      return st==='post'&&dt>=seasonStart&&dt<seasonEnd;})
+      .sort(function(a,b){return new Date(a.date)-new Date(b.date);});
+    var table={},matches=[];
+    for(var j=0;j<done.length;j+=8){
+      var batch=done.slice(j,j+8);
+      var tries=await Promise.all(batch.map(function(ev){
+        return triesFor(ev).catch(function(){return [0,0];});}));
+      batch.forEach(function(ev,k){
+        var h=side(ev,'home'),a=side(ev,'away');
+        var hs=Number(h.score)||0,as=Number(a.score)||0;
+        var pts=matchPoints(hs,as,tries[k][0],tries[k][1]);
+        matches.push({h:String(teamObj(h).id||teamName(h)),
+                      a:String(teamObj(a).id||teamName(a)),hp:pts[0],ap:pts[1]});
+        [[h,hs,as,pts[0],tries[k][0]],[a,as,hs,pts[1],tries[k][1]]].forEach(function(x){
+          var key=String(teamObj(x[0]).id||teamName(x[0]));
+          if(!table[key])table[key]={key:key,name:shortName(x[0]),team:teamObj(x[0]),
+            played:0,pf:0,pa:0,pts:0,tries:0};
+          var t=table[key];
+          t.played++;t.pf+=x[1];t.pa+=x[2];t.pts+=x[3];t.tries+=x[4];
+        });
+      });
+      if(onProgress)onProgress(Math.min(j+8,done.length),done.length);
+    }
+    var rows=Object.values(table);
+    rows.forEach(function(r){r.h2h=0;});
+    rows.forEach(function(r){
+      rows.forEach(function(o){
+        if(o===r||o.pts!==r.pts)return;
+        matches.forEach(function(m){
+          if(m.h===r.key&&m.a===o.key)r.h2h+=m.hp;
+          if(m.a===r.key&&m.h===o.key)r.h2h+=m.ap;
+        });
+      });
+    });
+    rows.sort(function(x,y){
+      return y.pts-x.pts||y.h2h-x.h2h||(y.pf-y.pa)-(x.pf-x.pa)
+        ||y.tries-x.tries||y.pf-x.pf;});
+    computedStandings=rows.map(function(r){
+      var diff=r.pf-r.pa;
+      return {team:r.team,stats:[
+        {name:'gamesPlayed',value:r.played},
+        {name:'pointDifferential',displayValue:(diff>0?'+':'')+diff},
+        {name:'points',value:r.pts}]};
+    });
+    return computedStandings;
+  }
   function standingsHtml(data,logos){
     var entries=findEntries(data,0);
     if(!entries||!entries.length)
@@ -366,6 +494,31 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
     lastEvents={};
     data.events.forEach(function(ev){lastEvents[ev.id]=ev;});
     if(state.view==='standings'){
+      if(state.league==='top14'){
+        if(computedStandings){
+          content.innerHTML=standingsHtml(computedStandings,logos)
+            +'<div class="empty">Classement calculé depuis les résultats '
+            +'(bonus essais et défensif inclus).</div>';
+          return;
+        }
+        content.innerHTML='<div class="empty" id="calcprog">'
+          +'Calcul du classement depuis les résultats…</div>';
+        if(!computingStandings){
+          computingStandings=true;
+          computeTop14(function(doneCount,total){
+            var el=document.getElementById('calcprog');
+            if(el)el.textContent='Calcul du classement… '+doneCount+' / '+total+' matchs';
+          }).then(function(){
+            computingStandings=false;
+            if(state.view==='standings'&&state.league==='top14')paint(data,logos);
+          }).catch(function(){
+            computingStandings=false;
+            var el=document.getElementById('calcprog');
+            if(el)el.textContent='Classement indisponible pour le moment.';
+          });
+        }
+        return;
+      }
       content.innerHTML=standingsHtml(data.standings,logos);return;}
     var list;
     if(state.view==='results'){
@@ -428,6 +581,9 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
     var timeline=(d&&(d.keyEvents||d.scoringPlays))||[];
     if(!timeline.length&&d&&Array.isArray(d.plays))
       timeline=d.plays.filter(function(p){return p.scoringPlay;});
+    if(!timeline.length&&d&&d.header&&d.header.competitions
+       &&d.header.competitions[0]&&Array.isArray(d.header.competitions[0].details))
+      timeline=d.header.competitions[0].details;
     if(!timeline.length&&Array.isArray(comp.details))timeline=comp.details;
     function teamOf(e){
       if(e.team&&e.team.id){
