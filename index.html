@@ -86,7 +86,7 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
 <div class="wrap">
 <div class="proto">
   <div class="head">
-    <div class="kicker">Résultats en direct · v1.10</div>
+    <div class="kicker">Résultats en direct · v1.11</div>
     <div class="title">Résultats Sport</div>
     <div class="sub">Top 14 · Ligue 1 · Champions League — scores en direct, heure française. Clique un match pour ses marqueurs.</div>
   </div>
@@ -294,8 +294,10 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
   }
   var LOGO_FALLBACK={
     'montpellier':'https://thumb.wikimedia.org/wikipedia/en/thumb/d/d9/Logo_Montpellier_H%C3%A9rault_rugby_2013.svg/330px-Logo_Montpellier_H%C3%A9rault_rugby_2013.svg.png',
+    'montpellier herault':'https://thumb.wikimedia.org/wikipedia/en/thumb/d/d9/Logo_Montpellier_H%C3%A9rault_rugby_2013.svg/330px-Logo_Montpellier_H%C3%A9rault_rugby_2013.svg.png',
     'montpellier herault rugby':'https://thumb.wikimedia.org/wikipedia/en/thumb/d/d9/Logo_Montpellier_H%C3%A9rault_rugby_2013.svg/330px-Logo_Montpellier_H%C3%A9rault_rugby_2013.svg.png',
     'clermont':'https://thumb.wikimedia.org/wikipedia/en/thumb/0/03/ASMClermontLogo.svg/330px-ASMClermontLogo.svg.png',
+    'clermont auvergne':'https://thumb.wikimedia.org/wikipedia/en/thumb/0/03/ASMClermontLogo.svg/330px-ASMClermontLogo.svg.png',
     'asm clermont auvergne':'https://thumb.wikimedia.org/wikipedia/en/thumb/0/03/ASMClermontLogo.svg/330px-ASMClermontLogo.svg.png',
     'castres':'https://upload.wikimedia.org/wikipedia/en/b/bd/Castres_olympique_badge.png',
     'castres olympique':'https://upload.wikimedia.org/wikipedia/en/b/bd/Castres_olympique_badge.png',
@@ -304,8 +306,8 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
   };
   function findLogo(map,name){
     var n=norm(name);
-    if(map[n])return map[n];
     if(LOGO_FALLBACK[n])return LOGO_FALLBACK[n];
+    if(map[n])return map[n];
     var al=ALIASES[n]||[];
     for(var i=0;i<al.length;i++)if(map[al[i]])return map[al[i]];
     return null;
