@@ -19,10 +19,29 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
   background:var(--bg);color:var(--text)}
 .wrap{max-width:760px;margin:0 auto;padding:16px 12px 32px}
 .proto{background:var(--bg);border:1px solid var(--border);border-radius:18px;overflow:hidden}
-.head{padding:20px 18px 14px;background:linear-gradient(135deg,#0b3d2e,#14532d 55%,#7c2d12);color:#fff}
-.kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:700}
-.title{font-size:28px;font-weight:800;line-height:1.1;margin:4px 0}
-.sub{font-size:14px;opacity:.92}
+.head{position:relative;overflow:hidden;padding:26px 20px 20px;color:#fff;background:#050607;text-align:center;
+  border-bottom:2px solid #22d3ee;box-shadow:0 6px 24px rgba(34,211,238,.25)}
+.head::before{content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(380px 180px at 88% -30%,rgba(34,211,238,.35),transparent 60%),
+    radial-gradient(340px 200px at -5% 115%,rgba(217,70,239,.30),transparent 60%)}
+.head::after{content:"";position:absolute;inset:auto -20% -60% -20%;height:120px;
+  background:repeating-linear-gradient(115deg,rgba(34,211,238,.10) 0 2px,transparent 2px 26px);
+  transform:rotate(-4deg)}
+.kicker{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;
+  font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#a5f3fc;
+  background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.55);
+  border-radius:999px;padding:4px 11px;box-shadow:0 0 12px rgba(34,211,238,.35)}
+.kicker .livedot{width:8px;height:8px;border-radius:50%;background:#22d3ee;
+  box-shadow:0 0 8px #22d3ee,0 0 0 3px rgba(34,211,238,.25)}
+.title{position:relative;z-index:1;font-size:38px;font-weight:900;font-style:italic;
+  text-transform:uppercase;letter-spacing:.01em;line-height:1.02;margin:12px 0 6px;
+  text-shadow:0 0 18px rgba(34,211,238,.45)}
+.title .accent{color:#22d3ee;text-shadow:0 0 10px #22d3ee,0 0 26px rgba(34,211,238,.8)}
+.sub{position:relative;z-index:1;font-size:13.5px;color:#cbd5e1;max-width:520px;margin:0 auto}
+.headbar{position:relative;z-index:1;width:64px;height:5px;border-radius:99px;
+  background:linear-gradient(90deg,#22d3ee,#d946ef);margin:14px auto 0;
+  box-shadow:0 0 12px rgba(34,211,238,.7)}
 .tabs{display:flex;gap:8px;padding:14px 12px 0}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;
   border:2px solid var(--border);background:var(--surface);color:var(--text);
@@ -55,6 +74,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
   border:2px solid rgba(255,255,255,.65);box-shadow:0 0 0 1px var(--border)}
 .score{background:#111;color:#fff;border-radius:8px;padding:9px 10px;text-align:center;min-width:66px}.score b{font-size:17px;white-space:nowrap}
 .when{display:block;color:var(--muted);font-size:11px;margin-top:6px;text-align:center}
+.roundhead{display:flex;align-items:center;gap:10px;margin:16px 2px 8px;
+  font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.08em}
+.roundhead:first-child{margin-top:2px}
+.roundhead::after{content:"";flex:1;height:2px;border-radius:99px;
+  background:linear-gradient(90deg,var(--accent),transparent)}
 .live{color:#dc2626;font-weight:800}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#dc2626;margin-right:4px;vertical-align:1px}
 .win{color:#fb923c}
@@ -90,9 +114,9 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
 <div class="wrap">
 <div class="proto">
   <div class="head">
-    <div class="kicker">Résultats en direct · v1.12</div>
-    <div class="title">Résultats Sport</div>
-    <div class="sub">Top 14 · Ligue 1 · Champions League — scores en direct, heure française. Clique un match pour ses marqueurs.</div>
+    <div class="kicker"><span class="livedot"></span>v1.13</div>
+    <div class="title">Résultats <span class="accent">Sport</span></div>
+    <div class="headbar"></div>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" data-league="top14"><img alt="" src="https://thumb.wikimedia.org/wikipedia/fr/thumb/3/3a/Top_14.svg/langfr-330px-Top_14.svg.png" onerror="this.remove()"><span>Top 14</span></button>
@@ -191,7 +215,7 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
     var saved=JSON.parse(localStorage.getItem('resultats-sport')||'null');
     if(saved&&LEAGUES[saved.league])state={league:saved.league,view:saved.view||'results'};
   }catch(e){}
-  var cache={},logoCache={},lastEvents={},
+  var cache={},logoCache={},roundCache={},lastEvents={},
       content=document.getElementById('content'),
       detailEl=document.getElementById('detail'),
       statusEl=document.getElementById('status');
@@ -256,9 +280,81 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
         }catch(e){}
       }
     }
-    cache[key]={events:Object.values(byId).sort(function(a,b){
-      return new Date(a.date)-new Date(b.date);}),standings:standings};
+    var evs=Object.values(byId).sort(function(a,b){
+      return new Date(a.date)-new Date(b.date);});
+    var seenPair={},dedup=[];
+    evs.forEach(function(ev){
+      var comps=(ev.competitions&&ev.competitions[0]&&ev.competitions[0].competitors)||[];
+      var ids=comps.map(function(c){return c.team&&c.team.id;}).filter(Boolean).sort();
+      var k=ids.length===2?ids.join('-')+'|'+String(ev.date).slice(0,10):null;
+      if(k&&seenPair[k]){
+        var prev=seenPair[k];
+        if(Number(ev.id)<Number(prev.id))dedup[dedup.indexOf(prev)]=ev,seenPair[k]=ev;
+        return;
+      }
+      if(k)seenPair[k]=ev;
+      dedup.push(ev);
+    });
+    cache[key]={events:dedup,standings:standings};
     return cache[key];
+  }
+  function seasonMonths(){
+    var now=new Date(),y=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1,out=[];
+    for(var i=0;i<11;i++)out.push(ym(new Date(y,7+i,1)));
+    return out;
+  }
+  async function loadRounds(key){
+    if(roundCache[key])return roundCache[key];
+    var path=LEAGUES[key].path;
+    var boards=await Promise.all(seasonMonths().map(function(m){
+      return fetchJson(scoreboardUrls(path,m)).catch(function(){return{events:[]};});}));
+    var byId={};
+    boards.forEach(function(b){(b.events||[]).forEach(function(ev){
+      byId[ev.id||ev.date+ev.name]=ev;});});
+    var evs=Object.values(byId).sort(function(a,b){
+      return new Date(a.date)-new Date(b.date);});
+    var map={},clusters=[],n=0,prev=null;
+    evs.forEach(function(ev){
+      var t=new Date(ev.date).getTime();
+      if(prev===null||t-prev>3.5*24*60*60*1000){
+        n++;clusters.push({n:n,start:t,end:t});
+      }else clusters[clusters.length-1].end=t;
+      map[ev.id]=n;prev=t;
+    });
+    roundCache[key]={map:map,clusters:clusters};
+    return roundCache[key];
+  }
+  function roundOf(key,ev){
+    var rc=roundCache[key];if(!rc||!rc.clusters.length)return null;
+    if(rc.map[ev.id])return rc.map[ev.id];
+    var t=new Date(ev.date).getTime(),best=null,bd=Infinity;
+    rc.clusters.forEach(function(c){
+      var d=t<c.start?c.start-t:(t>c.end?t-c.end:0);
+      if(d<bd){bd=d;best=c.n;}
+    });
+    return bd<=4*24*60*60*1000?best:null;
+  }
+  function pickRounds(key,list,desc){
+    var rounds=[];
+    list.forEach(function(ev){
+      var r=roundOf(key,ev);ev._round=r;
+      if(r&&rounds.indexOf(r)<0)rounds.push(r);
+    });
+    if(!rounds.length)return desc?list.slice(-12):list.slice(0,12);
+    rounds.sort(function(a,b){return desc?b-a:a-b;});
+    var keep=rounds.slice(0,2);
+    return list.filter(function(ev){return keep.indexOf(ev._round)>=0;});
+  }
+  function groupedHtml(key,list,logos,desc){
+    var html='',cur=null;
+    list.forEach(function(ev){
+      if(ev._round&&ev._round!==cur){
+        cur=ev._round;
+        html+='<div class="roundhead">'+cur+(cur===1?'re':'e')+' journée</div>';
+      }
+      html+=matchHtml(ev,logos);
+    });
+    return html;
   }
   async function loadLogos(key){
     if(logoCache[key])return logoCache[key];
@@ -564,22 +660,22 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
       content.innerHTML=standingsHtml(data.standings,logos);return;}
     var list;
     if(state.view==='results'){
-      list=data.events.filter(function(ev){
+      list=pickRounds(state.league,data.events.filter(function(ev){
         var s=ev.status&&ev.status.type&&ev.status.type.state;
-        return s==='post'||s==='in';}).slice(-12).reverse();
+        return s==='post'||s==='in';}),true).slice().reverse();
       if(!list.length){
         content.innerHTML='<div class="empty">Aucun résultat récent trouvé ('
           +data.events.length+' matchs chargés). Touche « Actualiser ».</div>';return;}
     }else{
       var cutoff=Date.now()-6*60*60*1000;
-      list=data.events.filter(function(ev){
+      list=pickRounds(state.league,data.events.filter(function(ev){
         var s=ev.status&&ev.status.type&&ev.status.type.state;
-        return s==='in'||(s==='pre'&&new Date(ev.date).getTime()>cutoff);}).slice(0,12);
+        return s==='in'||(s==='pre'&&new Date(ev.date).getTime()>cutoff);}),false);
       if(!list.length){
         content.innerHTML='<div class="empty">Aucun match à venir trouvé ('
           +data.events.length+' matchs chargés). Touche « Actualiser ».</div>';return;}
     }
-    content.innerHTML=list.map(function(ev){return matchHtml(ev,logos);}).join('');
+    content.innerHTML=groupedHtml(state.league,list,logos,state.view==='results');
   }
   var STAT_LABELS={possessionPct:'Possession %',totalShots:'Tirs',shotsOnTarget:'Tirs cadrés',
     wonCorners:'Corners',foulsCommitted:'Fautes',offsides:'Hors-jeu',yellowCards:'Cartons jaunes',
@@ -731,6 +827,10 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
       statusEl.textContent=LEAGUES[state.league].label+' · '+data.events.length
         +' matchs · '+Object.keys(urls).length+' logos · clique un match pour ses marqueurs';
       paint(data,logos);
+      loadRounds(state.league).then(function(){
+        if(state.league===leagueAtStart&&state.view===viewAtStart
+           &&state.view!=='standings')paint(data,logos);
+      }).catch(function(){});
     }catch(e){
       statusEl.textContent='Source injoignable';
       content.innerHTML='<div class="error">Impossible de charger les scores. '
