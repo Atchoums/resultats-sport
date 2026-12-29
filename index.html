@@ -152,7 +152,7 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
 <div class="wrap">
 <div class="proto">
   <div class="head">
-    <div class="kicker"><span class="livedot"></span>v1.15</div>
+    <div class="kicker"><span class="livedot"></span>v1.16</div>
     <div class="title">Résultats <span class="accent">Sport</span></div>
     <div class="headbar"></div>
   </div>
@@ -807,6 +807,17 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
     return '<table><thead><tr><th>#</th><th class="teamcell">Équipe</th>'
       +'<th>J</th><th>Diff</th><th>Pts</th></tr></thead><tbody>'+rows+'</tbody></table>';
   }
+  var openDetailId=null,detailNode=null;
+  function closeDetail(){
+    openDetailId=null;
+    if(detailNode&&detailNode.parentNode)detailNode.parentNode.removeChild(detailNode);
+    detailNode=null;
+  }
+  function attachDetail(){
+    if(!openDetailId||!detailNode)return;
+    var btn=content.querySelector('[data-event="'+openDetailId+'"]');
+    if(btn&&btn.parentNode)btn.parentNode.insertBefore(detailNode,btn.nextSibling);
+  }
   function paint(data,logos){
     lastEvents={};
     data.events.forEach(function(ev){lastEvents[ev.id]=ev;});
@@ -855,6 +866,7 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
           +data.events.length+' matchs chargés). Touche « Actualiser ».</div>';return;}
     }
     content.innerHTML=groupedHtml(state.league,list,logos,state.view==='results');
+    attachDetail();
   }
   var STAT_LABELS={possessionPct:'Possession %',totalShots:'Tirs',shotsOnTarget:'Tirs cadrés',
     wonCorners:'Corners',foulsCommitted:'Fautes',offsides:'Hors-jeu',yellowCards:'Cartons jaunes',
@@ -1005,25 +1017,31 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
       html+='<div class="empty">Pas encore de détail disponible pour ce match dans la source.</div>';
     return html+'</div>';
   }
-  async function openDetail(id){
+  async function openDetail(id,btn){
     var ev=lastEvents[id];if(!ev)return;
-    detailEl.innerHTML='<div class="detail"><div class="empty">Chargement des détails…</div></div>';
-    detailEl.scrollIntoView({behavior:'smooth',block:'nearest'});
+    if(openDetailId===id){closeDetail();return;}
+    closeDetail();
+    openDetailId=id;
+    detailNode=document.createElement('div');
+    detailNode.innerHTML='<div class="fiche"><div class="empty">Chargement des détails…</div></div>';
+    if(btn&&btn.parentNode)btn.parentNode.insertBefore(detailNode,btn.nextSibling);
     var path=LEAGUES[state.league].path;
     try{
       var d=await fetchJson([
         'https://site.api.espn.com/apis/site/v2/sports/'+path+'/summary?event='+encodeURIComponent(id),
         'https://site.web.api.espn.com/apis/site/v2/sports/'+path+'/summary?event='+encodeURIComponent(id)]);
-      detailEl.innerHTML=detailHtml(ev,d);
+      if(openDetailId!==id)return;
+      detailNode.innerHTML=detailHtml(ev,d);
     }catch(e){
-      detailEl.innerHTML=detailHtml(ev,null);
+      if(openDetailId!==id)return;
+      detailNode.innerHTML=detailHtml(ev,null);
     }
-    var c=document.getElementById('dclose');
-    if(c)c.addEventListener('click',function(){detailEl.innerHTML='';});
+    var c=detailNode.querySelector('#dclose');
+    if(c)c.addEventListener('click',function(){closeDetail();});
   }
   content.addEventListener('click',function(e){
     var btn=e.target.closest?e.target.closest('[data-event]'):null;
-    if(btn)openDetail(btn.dataset.event);
+    if(btn)openDetail(btn.dataset.event,btn);
   });
   async function render(force){
     document.querySelectorAll('.tab').forEach(function(b){
@@ -1060,10 +1078,10 @@ td.teamcell,th.teamcell{text-align:left}.pts{font-weight:800}
   }
   document.querySelectorAll('.tab').forEach(function(b){
     b.addEventListener('click',function(){
-      state.league=b.dataset.league;detailEl.innerHTML='';persist();render(false);});});
+      state.league=b.dataset.league;closeDetail();persist();render(false);});});
   document.querySelectorAll('.view').forEach(function(b){
     b.addEventListener('click',function(){
-      state.view=b.dataset.view;detailEl.innerHTML='';persist();render(false);});});
+      state.view=b.dataset.view;closeDetail();persist();render(false);});});
   document.getElementById('refresh').addEventListener('click',function(){render(true);});
   render(false);
   setInterval(function(){render(true);},60000);
