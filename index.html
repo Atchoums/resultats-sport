@@ -260,6 +260,14 @@ td.teamcell .logo{width:30px;height:30px}
 .alldays button{border:none;background:transparent;color:#9A97AD;font:inherit;font-size:12px;
   font-weight:600;cursor:pointer;padding:2px 4px}
 .alldays button:hover{color:#fff}
+
+.fiche{position:relative;text-align:center}
+.fiche h4{text-align:center}
+.scorer-col h5{text-align:center}
+.rosters{text-align:center}
+.rosters li{text-align:center}
+.close{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;padding:0}
 </style>
 </head>
 <body>
@@ -267,7 +275,7 @@ td.teamcell .logo{width:30px;height:30px}
 <div class="proto">
   <div class="head">
     <div class="head-top">
-      <h1 class="title">Résultats Sport <span class="kicker">v1.17</span></h1>
+      <h1 class="title">Résultats Sport <span class="kicker">v1.18</span></h1>
       <button class="theme-btn" id="theme" type="button">☀ Clair</button>
     </div>
   <div class="tabs" role="tablist">
@@ -1046,7 +1054,7 @@ td.teamcell .logo{width:30px;height:30px}
     var midTxt=st.state==='pre'
       ? new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date(ev.date)).replace(':','h')
       : (st.state==='in'?(st.shortDetail||'En direct'):'Terminé');
-    var html='<div class="fiche"><button class="close" id="dclose">Fermer ✕</button>'
+    var html='<div class="fiche"><button class="close" id="dclose" aria-label="Fermer">✕</button>'
       +'<div class="fiche-league">'+esc(LEAGUES[state.league].label)+'</div>'
       +'<div class="fiche-grid">'
       +'<div class="fiche-team"><div class="fiche-score'+(st.state!=='pre'&&hs<as?' dim':'')+'">'
